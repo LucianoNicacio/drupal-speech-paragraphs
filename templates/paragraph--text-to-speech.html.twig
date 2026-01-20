@@ -1,0 +1,35 @@
+{#
+/**
+ * @file
+ * Template for Text-to-Speech enabled paragraph.
+ * 
+ * IMPORTANT: This template does NOT wrap content in a .tts-content div
+ * The TTS widget is injected via JavaScript as an absolutely positioned element
+ * This ensures the paragraph's original styling is not affected
+ *
+ * Available variables:
+ * - paragraph: The paragraph entity
+ * - content: Paragraph content
+ * - attributes: HTML attributes for the paragraph
+ */
+#}
+{%
+  set classes = [
+    'paragraph',
+    'paragraph--type--' ~ paragraph.bundle|clean_class,
+    'paragraph-tts',
+    view_mode ? 'paragraph--view-mode--' ~ view_mode|clean_class,
+  ]
+%}
+{% block paragraph %}
+  <div{{ attributes.addClass(classes) }}>
+    {# 
+      Content is rendered directly without any wrapper
+      The TTS widget will be injected by JavaScript as position: absolute
+      This ensures NO impact on paragraph layout/styling
+    #}
+    {% block content %}
+      {{ content }}
+    {% endblock %}
+  </div>
+{% endblock paragraph %}

@@ -1,0 +1,180 @@
+<?php
+
+/**
+ * @file
+ * Speech Paragraphs module - Web Speech API integration for paragraphs.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+
+/**
+ * Implements hook_theme().
+ */
+function speech_paragraphs_theme() {
+  return [
+    'paragraph__text_to_speech' => [
+      'base hook' => 'paragraph',
+    ],
+    'paragraph__speech_to_text' => [
+      'base hook' => 'paragraph',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_preprocess_paragraph().
+ */
+function speech_paragraphs_preprocess_paragraph(&$variables) {
+  $paragraph = $variables['paragraph'];
+  $bundle = $paragraph->bundle();
+
+  // Attach appropriate library based on paragraph type.
+  switch ($bundle) {
+    case 'text_to_speech':
+    case 'tts_paragraph':
+      $variables['#attached']['library'][] = 'speech_paragraphs/text-to-speech';
+      $variables['attributes']['class'][] = 'paragraph-tts';
+
+      if ($paragraph->hasField('field_tts_settings')) {
+        $settings = $paragraph->get('field_tts_settings')->getValue();
+        $variables['#attached']['drupalSettings']['speechParagraphs']['tts'] = $settings;
+      }
+      break;
+
+    case 'speech_to_text':
+    case 'stt_paragraph':
+      $variables['#attached']['library'][] = 'speech_paragraphs/speech-to-text';
+      $variables['attributes']['class'][] = 'paragraph-stt';
+
+      if ($paragraph->hasField('field_stt_language')) {
+        $language = $paragraph->get('field_stt_language')->value;
+        $variables['attributes']['data-lang'] = $language ?: 'en-US';
+      }
+
+      if ($paragraph->hasField('field_stt_autostart')) {
+        $autostart = $paragraph->get('field_stt_autostart')->value;
+        $variables['attributes']['data-autostart'] = $autostart ? 'true' : 'false';
+      }
+      break;
+
+    case 'voice_enabled_form':
+      $variables['#attached']['library'][] = 'speech_paragraphs/speech-api';
+      $variables['attributes']['class'][] = 'paragraph-voice-form';
+      break;
+  }
+
+  // Also check for enable fields on any paragraph type.
+  if ($paragraph->hasField('field_enable_tts') && $paragraph->get('field_enable_tts')->value) {
+    $variables['#attached']['library'][] = 'speech_paragraphs/text-to-speech';
+    $variables['attributes']['class'][] = 'paragraph-tts';
+  }
+
+  if ($paragraph->hasField('field_enable_stt') && $paragraph->get('field_enable_stt')->value) {
+    $variables['#attached']['library'][] = 'speech_paragraphs/speech-to-text';
+    $variables['attributes']['class'][] = 'paragraph-stt';
+  }
+}
+
+/**
+ * Implements hook_field_widget_form_alter().
+ *
+ * Adds speech-to-text capability to text fields in paragraph forms.
+ */
+function speech_paragraphs_field_widget_form_alter(&$element, &$form_state, $context) {
+  $field_definition = $context['items']->getFieldDefinition();
+  $field_type = $field_definition->getType();
+
+  // Check if this is a text field that should have STT.
+  if (in_array($field_type, ['text_long', 'text_with_summary', 'string_long'])) {
+    $third_party = $field_definition->getThirdPartySettings('speech_paragraphs');
+
+    if (!empty($third_party['enable_stt'])) {
+      $element['#attributes']['class'][] = 'stt-target-field';
+      $element['#attributes']['data-stt-enabled'] = 'true';
+      $element['#attached']['library'][] = 'speech_paragraphs/speech-to-text';
+    }
+  }
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function speech_paragraphs_page_attachments(array &$attachments) {
+  $route_match = \Drupal::routeMatch();
+  $route_name = $route_match->getRouteName();
+
+  // Add library on content pages.
+  if (strpos($route_name, 'entity.node') === 0) {
+    $attachments['#attached']['library'][] = 'speech_paragraphs/speech-api';
+  }
+}
+
+/**
+ * Implements hook_library_info_alter().
+ */
+function speech_paragraphs_library_info_alter(&$libraries, $extension) {
+  // Add polyfills for older browsers if needed.
+  if ($extension === 'speech_paragraphs' && isset($libraries['speech-api'])) {
+    $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+    if (strpos($user_agent, 'MSIE') !== FALSE || strpos($user_agent, 'Trident') !== FALSE) {
+      $libraries['speech-api']['dependencies'][] = 'core/es6-shim';
+    }
+  }
+}
+
+/**
+ * Check browser support for speech APIs.
+ *
+ * @return array
+ *   Support info with keys: tts, stt, browser.
+ */
+function speech_paragraphs_check_browser_support() {
+  $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+  $support = [
+    'tts' => TRUE,
+    'stt' => TRUE,
+    'browser' => 'unknown',
+  ];
+
+  if (strpos($user_agent, 'Chrome') !== FALSE) {
+    $support['browser'] = 'chrome';
+  }
+  elseif (strpos($user_agent, 'Safari') !== FALSE) {
+    $support['browser'] = 'safari';
+    $support['stt'] = FALSE;
+  }
+  elseif (strpos($user_agent, 'Firefox') !== FALSE) {
+    $support['browser'] = 'firefox';
+    $support['stt'] = FALSE;
+  }
+  elseif (strpos($user_agent, 'Edge') !== FALSE) {
+    $support['browser'] = 'edge';
+  }
+
+  return $support;
+}
+
+/**
+ * Implements hook_help().
+ */
+function speech_paragraphs_help($route_name, $route_match) {
+  switch ($route_name) {
+    case 'help.page.speech_paragraphs':
+      $output = '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('Adds text-to-speech and speech-to-text to Drupal paragraphs using the Web Speech API.') . '</p>';
+      $output .= '<h3>' . t('Features') . '</h3>';
+      $output .= '<ul>';
+      $output .= '<li>' . t('Read paragraph content aloud') . '</li>';
+      $output .= '<li>' . t('Dictate into text fields') . '</li>';
+      $output .= '<li>' . t('Voice commands for punctuation') . '</li>';
+      $output .= '<li>' . t('Multiple language support') . '</li>';
+      $output .= '</ul>';
+      $output .= '<h3>' . t('Browser Support') . '</h3>';
+      $output .= '<p>' . t('Best in Chrome/Edge. Firefox and Safari have limited speech recognition support.') . '</p>';
+      $output .= '<p>' . t('HTTPS required for speech recognition.') . '</p>';
+      return $output;
+  }
+}

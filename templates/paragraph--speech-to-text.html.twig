@@ -1,0 +1,64 @@
+{#
+/**
+ * @file
+ * Template for Speech-to-Text enabled paragraph.
+ *
+ * Available variables:
+ * - paragraph: The paragraph entity
+ * - content: Paragraph content
+ * - attributes: HTML attributes for the paragraph
+ */
+#}
+{%
+  set classes = [
+    'paragraph',
+    'paragraph--type--' ~ paragraph.bundle|clean_class,
+    'paragraph-stt',
+    view_mode ? 'paragraph--view-mode--' ~ view_mode|clean_class,
+  ]
+%}
+{% block paragraph %}
+  <div{{ attributes.addClass(classes) }}
+    {% if content.field_stt_language %}
+      data-lang="{{ content.field_stt_language|render|striptags|trim }}"
+    {% endif %}
+    {% if content.field_stt_autostart %}
+      data-autostart="{{ content.field_stt_autostart|render|striptags|trim }}"
+    {% endif %}
+  >
+    
+    {% block content %}
+      {# Label for the field #}
+      {% if content.field_label %}
+        <label for="stt-field">{{ content.field_label }}</label>
+      {% endif %}
+      
+      {# Target field for speech input #}
+      {% if content.field_text_input %}
+        <div class="stt-target-field">
+          {{ content.field_text_input }}
+        </div>
+      {% else %}
+        {# Default textarea if no field specified #}
+        <textarea 
+          class="stt-target-field" 
+          rows="5" 
+          placeholder="Click 'Start Dictation' and begin speaking...">{{ content.field_default_text }}</textarea>
+      {% endif %}
+      
+      {# STT Controls will be injected here by JavaScript #}
+      <div class="stt-controls"></div>
+      
+      {# Optional: Display any additional fields #}
+      {% if content.field_instructions %}
+        <div class="stt-instructions">
+          {{ content.field_instructions }}
+        </div>
+      {% endif %}
+    {% endblock %}
+    
+    {# Warning for unsupported browsers #}
+    <div class="speech-api-warning" style="display:none;"></div>
+    
+  </div>
+{% endblock paragraph %}

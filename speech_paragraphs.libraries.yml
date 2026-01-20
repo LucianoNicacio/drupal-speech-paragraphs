@@ -1,0 +1,36 @@
+speech-api:
+  version: 1.x
+  js:
+    js/text-to-speech.js: {}
+    js/speech-to-text.js: {}
+  css:
+    theme:
+      css/speech-api.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+
+text-to-speech:
+  version: 1.x
+  js:
+    js/text-to-speech.js: {}
+  css:
+    theme:
+      css/speech-api.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+
+speech-to-text:
+  version: 1.x
+  js:
+    js/speech-to-text.js: {}
+  css:
+    theme:
+      css/speech-api.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once

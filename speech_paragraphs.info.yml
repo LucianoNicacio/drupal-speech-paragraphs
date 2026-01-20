@@ -1,0 +1,7 @@
+name: 'Speech Paragraphs'
+type: module
+description: 'Text-to-speech and speech-to-text for Drupal paragraphs using the Web Speech API'
+package: 'Custom'
+core_version_requirement: ^9 || ^10 || ^11
+dependencies:
+  - paragraphs:paragraphs
